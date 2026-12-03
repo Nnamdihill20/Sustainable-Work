@@ -126,6 +126,28 @@
 			render();
 		});
 		resultLine.appendChild(toggleBtn);
+
+		var logoutBtn = el('button', 'btn btn-light', 'Admin Logout');
+		logoutBtn.type = 'button';
+		logoutBtn.style.marginLeft = '10px';
+		logoutBtn.hidden = true;
+
+		toggleBtn.addEventListener('click', function () {
+			if (isEditModeActive) {
+				logoutBtn.hidden = false;
+			}
+		});
+
+		logoutBtn.addEventListener('click', async function () {
+			try {
+				await window.SWL_DB.logout();
+				window.location.reload();
+			} catch (err) {
+				alert('Logout failed: ' + err.message);
+			}
+		});
+
+		resultLine.appendChild(logoutBtn);
 	}
 
 	function createNewRepositoryEntry() {

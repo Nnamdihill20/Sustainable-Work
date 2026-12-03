@@ -134,7 +134,7 @@
 	}
 
 	function logout() {
-		return account.deleteSession({ sessionId: 'current' }).catch(function () {});
+		return account.deleteSession({ sessionId: 'current' });
 	}
 
 	var allowedOnce = false;
