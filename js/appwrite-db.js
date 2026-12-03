@@ -7,6 +7,7 @@
 	var TABLE_ID = 'publications';
 	var EVENTS_TABLE_ID = '6b10e348002873acfbbd';
 	var MEDIA_TABLE_ID = '6b10ebb20016edbf85e8';
+	var SURVEYS_TABLE_ID = '6b10ef62003d5bbaebfc';
 	var ADMIN_TEAM = 'admins';
 
 	var client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
@@ -326,6 +327,64 @@
 		});
 	}
 
+	function listSurveys() {
+		var all = [];
+
+		function page(cursor) {
+			var queries = [Query.limit(100)];
+
+			if (cursor) {
+				queries.push(Query.cursorAfter(cursor));
+			}
+
+			return db.listRows({
+				databaseId: DB_ID,
+				tableId: SURVEYS_TABLE_ID,
+				queries: queries
+			}).then(function (res) {
+				all = all.concat(res.rows);
+
+				if (res.rows.length === 100) {
+					return page(res.rows[99].$id);
+				}
+
+				return all;
+			});
+		}
+
+		return page(null);
+	}
+
+	function createSurvey(section) {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				title: 'New Survey',
+				section: section,
+				order: 0
+			}
+		});
+	}
+
+	function updateSurvey(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deleteSurvey(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: id
+		});
+	}
+
 	window.SWL_DB = {
 		list: list,
 		create: create,
@@ -342,6 +401,11 @@
 		listMedia: listMedia,
 		createMedia: createMedia,
 		updateMedia: updateMedia,
-		deleteMedia: deleteMedia
+		deleteMedia: deleteMedia,
+
+		listSurveys: listSurveys,
+		createSurvey: createSurvey,
+		updateSurvey: updateSurvey,
+		deleteSurvey: deleteSurvey
 	};
 })();

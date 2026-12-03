@@ -1,5 +1,4 @@
 
-const API_URL = "https://script.google.com/macros/s/AKfycby6vSWPWTubpRtfYicgx1xst5SDqqHh5z-EQfUP3rEeJxemsARszk7t0IAivt_aYCsj3Q/exec?sheet=Surveys";
 
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -16,9 +15,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Edit controls
     const controls = document.createElement("div");
-    controls.className = "survey-controls";
+    controls.className = "result-line";
 
     controls.innerHTML = `
+        <span id="survey-count">0 surveys</span>
         <button type="button" id="toggle-edit" class="btn btn-light">
             Edit Mode: OFF
         </button>
@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const pageHeader = document.querySelector(".page-head");
 
     if (pageHeader) {
-        pageHeader.appendChild(controls);
+        pageHeader.insertAdjacentElement("afterend", controls);
     }
 
     const toggleButton = document.getElementById("toggle-edit");
@@ -52,31 +52,21 @@ document.addEventListener("DOMContentLoaded", function () {
         button.style.borderWidth = "2px";
     }
 
-    applySurveyButtonStyle(toggleButton, "15px");
-    applySurveyButtonStyle(addButton, "10px");
+    applySurveyButtonStyle(toggleButton, "0px");
+    applySurveyButtonStyle(addButton, "0px");
 
     // Retrieve surveys from Google Sheets
+    // Retrieve surveys from Appwrite
     async function loadSurveys() {
 
         statusMessage.textContent = "Loading surveys...";
 
         try {
-
-            const response = await fetch(API_URL);
-
-            if (!response.ok) {
-                throw new Error("Unable to retrieve surveys.");
-            }
-
-            const data = await response.json();
-
-            if (!Array.isArray(data)) {
-                throw new Error(data.error || "Invalid survey data.");
-            }
+            const data = await SWL_DB.listSurveys();
 
             surveys = data.map(function (survey) {
                 return {
-                    id: String(survey.id),
+                    id: survey.$id,
                     title: survey.title || "",
                     url: survey.url || "",
                     section: survey.section || "Lab",
@@ -86,15 +76,21 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             renderSurveys();
-
+            
+            document.getElementById("survey-count").textContent =
+                surveys.length + (surveys.length === 1 ? " survey" : " surveys");
+    
             statusMessage.textContent = "";
 
-        } catch (error) {
+            return true;
 
+        } catch (error) {
             console.error("Error loading surveys:", error);
 
-            statusMessage.textContent = "Could not load surveys. Check the console for errors.";
+            statusMessage.textContent =
+                "Could not load surveys from Appwrite.";
 
+            return false;
         }
     }
 
@@ -288,40 +284,40 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Send updates to Google Apps Script
+    // Send updates to Appwrite
     async function sendRequest(payload) {
 
         statusMessage.textContent = "Saving changes...";
 
         try {
+            if (payload.action === "create") {
+                await SWL_DB.createSurvey(payload.section);
 
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "text/plain;charset=utf-8"
-                },
-                body: JSON.stringify(payload)
-            });
+            } else if (payload.action === "update") {
+                await SWL_DB.updateSurvey(
+                    payload.id,
+                    payload.updated_data
+                );
 
-            if (!response.ok) {
-                throw new Error("Server request failed.");
+            } else if (payload.action === "delete") {
+                await SWL_DB.deleteSurvey(payload.id);
+
+            } else {
+                throw new Error("Invalid action.");
             }
 
-            const result = await response.json();
-
-            if (!result.success) {
-                throw new Error(result.error || "Save failed.");
+            if (await loadSurveys()) {
+                statusMessage.textContent = "Changes saved.";
+            } else {
+                statusMessage.textContent =
+                    "Changes saved, but could not reload surveys.";
             }
-
-            statusMessage.textContent = "Changes saved.";
-
-            await loadSurveys();
 
         } catch (error) {
-
             console.error("Error saving survey:", error);
 
-            statusMessage.textContent = "Could not save changes. Check the console.";
-
+            statusMessage.textContent =
+                "Could not save changes.";
         }
     }
 
@@ -353,7 +349,9 @@ document.addEventListener("DOMContentLoaded", function () {
     toggleButton.addEventListener("click", function () {
 
         editMode = !editMode;
-
+        
+        statusMessage.textContent = "";
+        
         if (editMode) {
             toggleButton.textContent = "Edit Mode: ON";
             toggleButton.className = "btn btn-light";
