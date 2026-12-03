@@ -10,9 +10,6 @@
  * - Adding, editing, and deleting collaborators
  */
 
-var CONTACT_API_URL =
-    "https://script.google.com/macros/s/AKfycby6vSWPWTubpRtfYicgx1xst5SDqqHh5z-EQfUP3rEeJxemsARszk7t0IAivt_aYCsj3Q/exec?sheet=Contact";
-
 var contactSettings = {};
 var contactPeople = [];
 var contactEditMode = false;
@@ -36,12 +33,16 @@ function injectEditControls() {
 
     if (!pageHead) return;
 
+    var toolbar = document.createElement("div");
+    toolbar.className = "result-line";
+
+    pageHead.insertAdjacentElement("afterend", toolbar);
+
     var editButton = document.createElement("button");
     editButton.type = "button";
     editButton.id = "contact-edit-toggle";
     editButton.className = "btn btn-light";
     editButton.textContent = "Edit Mode: OFF";
-    editButton.style.marginTop = "10px";
 
     editButton.addEventListener("click", function () {
         if (!contactDataReady) {
@@ -68,21 +69,19 @@ function injectEditControls() {
         renderContactPage();
     });
 
-    pageHead.appendChild(editButton);
+    toolbar.appendChild(editButton);
 
     var saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.id = "contact-save-button";
     saveButton.className = "btn";
     saveButton.textContent = "Save Changes";
-    saveButton.style.marginLeft = "10px";
-    saveButton.style.marginTop = "10px";
     saveButton.hidden = true;
     saveButton.style.display = "none";
 
     saveButton.addEventListener("click", saveContactChanges);
 
-    pageHead.appendChild(saveButton);
+    toolbar.appendChild(saveButton);
 
     var peopleSection = document.querySelector(
         '.block[aria-labelledby="people-h"]'
@@ -114,41 +113,31 @@ function injectEditControls() {
  */
 async function loadContactData() {
     try {
-        var response = await fetch(CONTACT_API_URL);
-
-        if (!response.ok) {
-            throw new Error("Unable to load Contact information.");
-        }
-
-        var data = await response.json();
-
-        if (!Array.isArray(data)) {
-            throw new Error(data.error || "Invalid Contact data.");
-        }
-
-        if (data.length && !data.some(function (entry) {
-            return entry.type === "setting" || entry.type === "person";
-        })) {
-            throw new Error(
-                "The Apps Script endpoint returned non-Contact rows. Deploy the version that routes ?sheet=Contact before editing."
-            );
-        }
+        var data = await SWL_DB.listContact();
 
         contactSettings = {};
         contactPeople = [];
 
         data.forEach(function (entry) {
             if (entry.type === "setting") {
-                contactSettings[entry.id] = entry.value || "";
+                contactSettings[entry.$id] =
+                    entry.value || "";
             }
 
             if (entry.type === "person") {
-                contactPeople.push(entry);
+                contactPeople.push({
+                    id: entry.$id,
+                    name: entry.name || "",
+                    position: entry.position || "",
+                    photo: entry.photo || "",
+                    order: entry.order || 0
+                });
             }
         });
 
         contactPeople.sort(function (a, b) {
-            return (Number(a.order) || 0) - (Number(b.order) || 0);
+            return (Number(a.order) || 0) -
+                   (Number(b.order) || 0);
         });
 
         contactDataReady = true;
@@ -158,7 +147,12 @@ async function loadContactData() {
     } catch (error) {
         contactDataReady = false;
         console.error("Contact page error:", error);
-        showContactMessage("Could not load Contact information: " + error.message);
+
+        showContactMessage(
+            "Could not load Contact information: " +
+            error.message
+        );
+
         return false;
     }
 }
@@ -384,30 +378,25 @@ function renderPeople() {
  */
 async function sendContactRequest(payload) {
     if (!contactDataReady) {
-        throw new Error(
-            "Contact data is not loaded correctly. No changes were sent."
+        throw new Error("Contact data is not loaded.");
+    }
+
+    if (payload.action === "create") {
+        return SWL_DB.createPerson();
+    }
+
+    if (payload.action === "update") {
+        return SWL_DB.updateContact(
+            payload.id,
+            payload.updated_data
         );
     }
 
-    var response = await fetch(CONTACT_API_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-        throw new Error("The server could not complete the request.");
+    if (payload.action === "delete") {
+        return SWL_DB.deletePerson(payload.id);
     }
 
-    var result = await response.json();
-
-    if (!result.success) {
-        throw new Error(result.error || "The request failed.");
-    }
-
-    return result;
+    throw new Error("Invalid action.");
 }
 
 

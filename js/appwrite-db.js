@@ -8,6 +8,7 @@
 	var EVENTS_TABLE_ID = '6b10e348002873acfbbd';
 	var MEDIA_TABLE_ID = '6b10ebb20016edbf85e8';
 	var SURVEYS_TABLE_ID = '6b10ef62003d5bbaebfc';
+	var CONTACT_TABLE_ID = '6b10f2a4001ba6593792';
 	var ADMIN_TEAM = 'admins';
 
 	var client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
@@ -385,6 +386,47 @@
 		});
 	}
 
+	function listContact() {
+		return db.listRows({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			queries: [Query.limit(100)]
+		}).then(function (res) {
+			return res.rows;
+		});
+	}
+
+	function createPerson() {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				type: 'person',
+				name: 'New Person',
+				position: 'Position',
+				order: 0
+			}
+		});
+	}
+
+	function updateContact(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deletePerson(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: id
+		});
+	}
+
 	window.SWL_DB = {
 		list: list,
 		create: create,
@@ -406,6 +448,11 @@
 		listSurveys: listSurveys,
 		createSurvey: createSurvey,
 		updateSurvey: updateSurvey,
-		deleteSurvey: deleteSurvey
+		deleteSurvey: deleteSurvey,
+
+		listContact: listContact,
+		createPerson: createPerson,
+		updateContact: updateContact,
+		deletePerson: deletePerson
 	};
 })();
