@@ -126,28 +126,6 @@
 			render();
 		});
 		resultLine.appendChild(toggleBtn);
-
-		var logoutBtn = el('button', 'btn btn-light', 'Admin Logout');
-		logoutBtn.type = 'button';
-		logoutBtn.style.marginLeft = '10px';
-		logoutBtn.hidden = true;
-
-		toggleBtn.addEventListener('click', function () {
-			if (isEditModeActive) {
-				logoutBtn.hidden = false;
-			}
-		});
-
-		logoutBtn.addEventListener('click', async function () {
-			try {
-				await window.SWL_DB.logout();
-				window.location.reload();
-			} catch (err) {
-				alert('Logout failed: ' + err.message);
-			}
-		});
-
-		resultLine.appendChild(logoutBtn);
 	}
 
 	function createNewRepositoryEntry() {
@@ -155,10 +133,15 @@
 		if (addCardBtn) addCardBtn.textContent = "Creating New Blank Entry...";
 
 		SWL_DB.create()
-		.then(function() {
-			setTimeout(function() {
+		.then(function () {
+			setTimeout(function () {
 				fetchRepositoryData();
 			}, 1500);
+		})
+		.catch(function () {
+			if (addCardBtn) {
+				addCardBtn.textContent = "Creation Failed - Try Again";
+			}
 		});
 	}
 
@@ -460,6 +443,10 @@
 			setTimeout(function () {
 				fetchRepositoryData();
 			}, 1200);
+		})
+		.catch(function () {
+			btn.textContent = "Delete Failed";
+			btn.disabled = false;
 		});
 	}
 

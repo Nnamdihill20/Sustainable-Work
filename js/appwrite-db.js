@@ -138,15 +138,74 @@
 		return account.deleteSession({ sessionId: 'current' });
 	}
 
+	async function setupAdminButton() {
+		var nav = document.querySelector('.nav-links');
+		if (!nav) return;
+
+		var btn = document.createElement('button');
+		btn.id = 'admin-auth-button';
+		btn.className = 'btn btn-light';
+		btn.type = 'button';
+
+		var loggedIn = await isAdmin();
+
+		btn.textContent = loggedIn
+			? 'Admin Logout'
+			: 'Admin Login';
+
+		btn.addEventListener('click', async function () {
+			try {
+				if (await isAdmin()) {
+					await logout();
+					location.reload();
+				} else {
+					if (await requireAdmin()) {
+						location.reload();
+					}
+				}
+			} catch (err) {
+				alert(err.message);
+			}
+		});
+
+		nav.appendChild(btn);
+	}
+
+	setupAdminButton();
+
 	var allowedOnce = false;
+
 	document.addEventListener('click', function (ev) {
-		var btn = ev.target.closest && ev.target.closest('#global-edit-toggle');
-		if (!btn || allowedOnce || btn.textContent.indexOf('OFF') === -1) { allowedOnce = false; return; }
+		var btn = ev.target.closest(
+			'#global-edit-toggle, ' +
+			'#events-edit-toggle, ' +
+			'#media-edit-toggle, ' +
+			'#contact-edit-toggle, ' +
+			'#toggle-edit'
+		);
+
+		if (!btn || allowedOnce ||
+			btn.textContent.indexOf('OFF') === -1) {
+			allowedOnce = false;
+			return;
+		}
+
+		ev.preventDefault();
 		ev.stopImmediatePropagation();
+
 		requireAdmin().then(function (ok) {
-			if (ok) { allowedOnce = true; btn.click(); }
+			if (ok) {
+				allowedOnce = true;
+				btn.click();
+
+				var adminBtn = document.getElementById('admin-auth-button');
+				if (adminBtn) {
+					adminBtn.textContent = 'Admin Logout';
+				}
+			}
 		});
 	}, true);
+
 
 	window.SWL_DB = { list: list, create: create, update: update, remove: remove, requireAdmin: requireAdmin, logout: logout };
 })();
