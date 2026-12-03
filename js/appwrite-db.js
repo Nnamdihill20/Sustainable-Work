@@ -9,6 +9,7 @@
 	var MEDIA_TABLE_ID = '6b10ebb20016edbf85e8';
 	var SURVEYS_TABLE_ID = '6b10ef62003d5bbaebfc';
 	var CONTACT_TABLE_ID = '6b10f2a4001ba6593792';
+	var HOMEPAGE_TABLE_ID = '6b10f58a00077ecf8256';
 	var ADMIN_TEAM = 'admins';
 
 	var client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
@@ -185,7 +186,8 @@
 			'#events-edit-toggle, ' +
 			'#media-edit-toggle, ' +
 			'#contact-edit-toggle, ' +
-			'#toggle-edit'
+			'#toggle-edit, ' +
+			'#homepage-edit-toggle'
 		);
 
 		if (!btn || allowedOnce ||
@@ -427,6 +429,39 @@
 		});
 	}
 
+	function listHomepage() {
+		return db.listRows({
+			databaseId: DB_ID,
+			tableId: HOMEPAGE_TABLE_ID,
+			queries: [Query.limit(100)]
+		}).then(function (res) {
+			return res.rows;
+		});
+	}
+
+	async function saveHomepage(key, value, id) {
+		var data = {
+			key: key,
+			value: value
+		};
+
+		if (id) {
+			return db.updateRow({
+				databaseId: DB_ID,
+				tableId: HOMEPAGE_TABLE_ID,
+				rowId: id,
+				data: data
+			});
+		}
+
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: HOMEPAGE_TABLE_ID,
+			rowId: key,
+			data: data
+		});
+	}
+
 	window.SWL_DB = {
 		list: list,
 		create: create,
@@ -453,6 +488,9 @@
 		listContact: listContact,
 		createPerson: createPerson,
 		updateContact: updateContact,
-		deletePerson: deletePerson
+		deletePerson: deletePerson,
+
+		listHomepage: listHomepage,
+		saveHomepage: saveHomepage
 	};
 })();
