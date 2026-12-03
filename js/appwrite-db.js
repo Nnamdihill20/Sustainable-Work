@@ -53,7 +53,8 @@
 	}
 
 	function showError(err) {
-		alert('Could not save to the database: ' + (err && err.message ? err.message : err));
+		alert('Could not save to the database: ' + err.message);
+    	throw err;
 	}
 
 	function list() {

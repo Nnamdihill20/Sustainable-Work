@@ -442,6 +442,10 @@
 				btn.disabled = false;
 				fetchRepositoryData();
 			}, 1200);
+		})
+		.catch(function () {
+			btn.textContent = "Save Failed";
+			btn.disabled = false;
 		});
 	}
 
