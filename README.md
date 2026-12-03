@@ -20,9 +20,9 @@ A website for Penn State Abington's Sustainable Work Lab.
 - **Home** – Introduction to the lab
 - **Repositories** – Research and publication resources
 - **Get Connected** – Opportunities and upcoming events
-- **Media** – Articles and videos related to the lab
+- **Media** – Featured articles and videos
 - **Contact Lab** – Contact information and collaborators
-- **Surveys** – Research surveys
+- **Surveys** – Lab and external research surveys
 
 ## Features
 - Centralized Appwrite database
