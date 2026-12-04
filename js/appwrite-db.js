@@ -10,6 +10,7 @@
 	var SURVEYS_TABLE_ID = '6b10ef62003d5bbaebfc';
 	var CONTACT_TABLE_ID = '6b10f2a4001ba6593792';
 	var HOMEPAGE_TABLE_ID = '6b10f58a00077ecf8256';
+	var REQUESTS_TABLE_ID = '6b11fd250026708287bc';
 	var ADMIN_TEAM = 'admins';
 
 	var client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
@@ -462,6 +463,25 @@
 		});
 	}
 
+	// Saves a Contact page request. Anyone can create a row in this table,
+	// but only the admins team can read them
+	function createRequest(data) {
+		function clip(value, max) { return String(value || '').trim().slice(0, max); }
+		var row = {
+			name: clip(data.name, 200),
+			email: clip(data.email, 254),
+			org: clip(data.org, 200),
+			role: clip(data.role, 50),
+			message: clip(data.message, 10000)
+		};
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: REQUESTS_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: row
+		});
+	}
+
 	window.SWL_DB = {
 		list: list,
 		create: create,
@@ -491,6 +511,8 @@
 		deletePerson: deletePerson,
 
 		listHomepage: listHomepage,
-		saveHomepage: saveHomepage
+		saveHomepage: saveHomepage,
+
+		createRequest: createRequest
 	};
 })();

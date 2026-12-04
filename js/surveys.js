@@ -18,7 +18,10 @@ document.addEventListener("DOMContentLoaded", function () {
     controls.className = "result-line";
 
     controls.innerHTML = `
-        <span id="survey-count">0 surveys</span>
+        <span id="survey-count" aria-live="polite">0 surveys</span>
+        <button type="button" id="survey-clear" class="link-btn" hidden>
+            Clear search and filters
+        </button>
         <button type="button" id="toggle-edit" class="btn btn-light">
             Edit Mode: OFF
         </button>
@@ -28,11 +31,52 @@ document.addEventListener("DOMContentLoaded", function () {
         <span id="survey-status" role="status"></span>
     `;
 
+    const filterPanel = document.getElementById("survey-filter-panel");
     const pageHeader = document.querySelector(".page-head");
 
-    if (pageHeader) {
+    if (filterPanel) {
+        filterPanel.insertAdjacentElement("afterend", controls);
+    } else if (pageHeader) {
         pageHeader.insertAdjacentElement("afterend", controls);
     }
+
+    // based off repo search functionality
+    const searchForm = document.getElementById("survey-form");
+    const searchInput = document.getElementById("survey-q");
+    const filterToggle = document.getElementById("survey-filter-toggle");
+    const sectionSelectFilter = document.getElementById("survey-section");
+    const sortSelect = document.getElementById("survey-sort");
+    const emptyMessage = document.getElementById("survey-empty");
+    const clearButton = document.getElementById("survey-clear");
+    const countLabel = document.getElementById("survey-count");
+
+    function setFilterPanel(open) {
+        if (!filterPanel || !filterToggle) return;
+        filterPanel.hidden = !open;
+        filterToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function sectionOf(survey) {
+        return survey.section.trim().toLowerCase() === "other" ? "Other" : "Lab";
+    }
+
+    function searchTextOf(survey) {
+        return [survey.title, survey.note, survey.section].join(" ").toLowerCase();
+    }
+
+    // Fill the search box and filters from the page address
+    (function readUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        if (searchInput && params.get("q")) searchInput.value = params.get("q");
+        if (sectionSelectFilter && params.get("section")) {
+            sectionSelectFilter.value = params.get("section");
+            setFilterPanel(true);
+        }
+        if (sortSelect && params.get("sort")) {
+            sortSelect.value = params.get("sort");
+            setFilterPanel(true);
+        }
+    })();
 
     const toggleButton = document.getElementById("toggle-edit");
     const addButton = document.getElementById("add-survey");
@@ -76,10 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             renderSurveys();
-            
-            document.getElementById("survey-count").textContent =
-                surveys.length + (surveys.length === 1 ? " survey" : " surveys");
-    
+
             statusMessage.textContent = "";
 
             return true;
@@ -100,13 +141,63 @@ document.addEventListener("DOMContentLoaded", function () {
         labSurveyList.innerHTML = "";
         otherSurveyList.innerHTML = "";
 
-        const sortedSurveys = [...surveys].sort(function (a, b) {
+        const query = searchInput ? searchInput.value.trim() : "";
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const sectionFilter = sectionSelectFilter ? sectionSelectFilter.value : "";
+        const sortBy = sortSelect ? sortSelect.value : "default";
+
+        const matchingSurveys = surveys.filter(function (survey) {
+            if (sectionFilter && sectionOf(survey) !== sectionFilter) {
+                return false;
+            }
+
+            const text = searchTextOf(survey);
+            return words.every(function (word) {
+                return text.indexOf(word) !== -1;
+            });
+        });
+
+        const sortedSurveys = matchingSurveys.sort(function (a, b) {
+            if (sortBy === "title") {
+                return a.title.localeCompare(b.title);
+            }
+
             if (a.section !== b.section) {
                 return a.section.localeCompare(b.section);
             }
 
             return a.order - b.order;
         });
+
+        // Hide a section when it is filtered out or has no matches
+        const labCount = sortedSurveys.filter(function (s) { return sectionOf(s) === "Lab"; }).length;
+        const otherCount = sortedSurveys.length - labCount;
+        const filtering = Boolean(words.length || sectionFilter);
+
+        labSurveyList.closest("section").hidden = filtering && labCount === 0;
+        otherSurveyList.closest("section").hidden = filtering && otherCount === 0;
+
+        if (emptyMessage) emptyMessage.hidden = !(filtering && sortedSurveys.length === 0);
+
+        if (clearButton) clearButton.hidden = !filtering;
+
+        if (countLabel) {
+            const bits = [];
+            if (query) bits.push("matching \u201c" + query + "\u201d");
+            if (sectionFilter) bits.push("in " + (sectionFilter === "Other" ? "Other relevant surveys" : "Lab surveys"));
+            countLabel.textContent = sortedSurveys.length +
+                (sortedSurveys.length === 1 ? " survey" : " surveys") +
+                (bits.length ? " " + bits.join(" ") : "");
+        }
+
+        try {
+            const next = new URLSearchParams();
+            if (query) next.set("q", query);
+            if (sectionFilter) next.set("section", sectionFilter);
+            if (sortBy !== "default") next.set("sort", sortBy);
+            const qs = next.toString();
+            window.history.replaceState(null, "", qs ? "?" + qs : window.location.pathname);
+        } catch (error) {}
 
         sortedSurveys.forEach(function (survey) {
 
@@ -372,6 +463,30 @@ document.addEventListener("DOMContentLoaded", function () {
         renderSurveys();
 
     });
+
+    // Search and filter events
+    if (searchForm) {
+        searchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            renderSurveys();
+        });
+    }
+    if (searchInput) searchInput.addEventListener("input", renderSurveys);
+    if (sectionSelectFilter) sectionSelectFilter.addEventListener("change", renderSurveys);
+    if (sortSelect) sortSelect.addEventListener("change", renderSurveys);
+    if (filterToggle) {
+        filterToggle.addEventListener("click", function () {
+            setFilterPanel(filterPanel.hidden);
+        });
+    }
+    if (clearButton) {
+        clearButton.addEventListener("click", function () {
+            if (searchInput) searchInput.value = "";
+            if (sectionSelectFilter) sectionSelectFilter.value = "";
+            renderSurveys();
+            if (searchInput) searchInput.focus();
+        });
+    }
 
     // Initial load
     loadSurveys();
