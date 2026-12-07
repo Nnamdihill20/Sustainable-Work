@@ -11,8 +11,6 @@
  */
 
 (function () {
-    var API_URL = "https://script.google.com/macros/s/AKfycby6vSWPWTubpRtfYicgx1xst5SDqqHh5z-EQfUP3rEeJxemsARszk7t0IAivt_aYCsj3Q/exec?sheet=Events";
-
     var events = [];
     var editMode = false;
 
@@ -39,9 +37,11 @@
         style.textContent = `
             .events-toolbar {
                 display: flex;
-                gap: 10px;
                 flex-wrap: wrap;
-                margin: 0 0 24px;
+                align-items: center;
+                gap: 8px 16px;
+                margin: 26px 0 10px;
+                color: var(--muted);
             }
 
             .events-status {
@@ -120,7 +120,6 @@
         var editButton = el("button", "btn btn-light", "Edit Mode: OFF");
         editButton.type = "button";
         editButton.id = "events-edit-toggle";
-        editButton.style.marginLeft = "15px";
 
         editButton.addEventListener("click", function () {
             editMode = !editMode;
@@ -137,7 +136,6 @@
         var addButton = el("button", "btn btn-light", "Add Event");
         addButton.type = "button";
         addButton.id = "add-event-button";
-        addButton.style.marginLeft = "10px";
 
         addButton.addEventListener("click", addEvent);
         addButton.hidden = true;
@@ -146,6 +144,10 @@
         var status = el("p", "events-status");
         status.id = "events-status";
         status.setAttribute("role", "status");
+
+        var eventCount = el("span", "", "0 events");
+        eventCount.id = "event-count";
+        toolbar.appendChild(eventCount);
 
         toolbar.appendChild(editButton);
         toolbar.appendChild(addButton);
@@ -354,7 +356,7 @@
                 await loadEvents();
             } catch (error) {
                 console.error(error);
-                setStatus("Could not save the event. Check the Apps Script deployment.");
+                setStatus("Could not save the event.");
                 saveButton.disabled = false;
             }
         });
@@ -487,6 +489,12 @@
             return dateTime && dateTime < now;
         });
 
+        var eventCount = document.getElementById("event-count");
+
+        if (eventCount) {
+            eventCount.textContent = events.length + " events";
+        }
+
         upcoming.sort(function (a, b) {
             var dateA = getEventDateTime(a);
             var dateB = getEventDateTime(b);
@@ -516,37 +524,33 @@
     }
 
     async function sendRequest(payload) {
-        var response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "text/plain;charset=utf-8"
-            },
-            body: JSON.stringify(payload)
-        });
-
-        var result = await response.json();
-
-        if (!result.success) {
-            throw new Error(result.error || "Request failed.");
+        if (payload.action === "create") {
+            return SWL_DB.createEvent();
         }
 
-        return result;
+        if (payload.action === "update") {
+            return SWL_DB.updateEvent(
+                payload.id,
+                payload.updated_data
+            );
+        }
+
+        if (payload.action === "delete") {
+            return SWL_DB.deleteEvent(payload.id);
+        }
+
+        throw new Error("Invalid action.");
     }
 
     async function loadEvents() {
         setStatus("Loading events...");
 
         try {
-            var response = await fetch(API_URL);
-            if (!response.ok) {
-                throw new Error("Could not load events.");
-            }
+            var data = await SWL_DB.listEvents();
 
-            var data = await response.json();
-
-            events = (Array.isArray(data) ? data : []).map(function (event) {
+            events = data.map(function (event) {
                 return {
-                    id: event.id,
+                    id: event.$id,
                     title: event.title || "",
                     kind: event.kind || "",
                     date: event.date || "",
@@ -556,8 +560,7 @@
                     description: event.description || "",
                     image: event.image || "",
                     url: event.url || "",
-                    sample: isSample(event.sample),
-                    order: Number(event.order) || 0
+                    sample: isSample(event.sample)
                 };
             });
 
@@ -565,7 +568,7 @@
             setStatus("");
         } catch (error) {
             console.error(error);
-            setStatus("Could not load events. Check the Events sheet and Apps Script deployment.");
+            setStatus("Could not load events from Appwrite.");
         }
     }
 
@@ -591,7 +594,7 @@
             setStatus("New event added. Select Edit Event to fill in its details.");
         } catch (error) {
             console.error(error);
-            setStatus("Could not add the event. Check the Apps Script deployment.");
+            setStatus("Could not add the event.");
         }
     }
 

@@ -30,7 +30,36 @@
 			<p>Take part in the lab's research by completing a survey or find other relevant surveys that align to your interests.</p>
 		</header>
 
-				<div class="page-body">
+		<div class="page-body">
+			<!-- search bar based off repo search
+			     Filtering is handled in surveys.js. -->
+			<form class="repo-search" id="survey-form" role="search">
+				<label class="sr-only" for="survey-q">Search surveys by title or description</label>
+				<input id="survey-q" name="q" type="search" placeholder="Search by title or description" autocomplete="off">
+				<button class="btn" type="submit">Search</button>
+				<button class="btn btn-light" id="survey-filter-toggle" type="button" aria-expanded="false" aria-controls="survey-filter-panel">Sort/Filter</button>
+			</form>
+
+			<div class="filter-panel" id="survey-filter-panel" hidden>
+				<div class="field">
+					<label for="survey-section">Section</label>
+					<select id="survey-section" name="section">
+						<option value="">All sections</option>
+						<option value="Lab">Lab surveys</option>
+						<option value="Other">Other relevant surveys</option>
+					</select>
+				</div>
+				<div class="field">
+					<label for="survey-sort">Sort by</label>
+					<select id="survey-sort" name="sort">
+						<option value="default">Default order</option>
+						<option value="title">Title, A to Z</option>
+					</select>
+				</div>
+			</div>
+
+			<p class="empty" id="survey-empty" hidden>No surveys match that search. Try fewer words, or clear the filters.</p>
+
 			<section class="block" aria-labelledby="lab-h">
 				<h2 id="lab-h">Lab surveys</h2>
 				<ul class="survey-list"></ul>
@@ -56,6 +85,8 @@
 			</nav>
 		</div>
 	</footer>
+	<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
+	<script src="../js/appwrite-db.js"></script>
 	<script src="../js/surveys.js"></script>
 </body>
 </html>

@@ -25,6 +25,24 @@
 	</nav>
 
 	<main id="main">
+		<div id="homepage-toolbar"
+			style="display:flex; align-items:center; gap:16px; margin:20px;">
+
+			<button id="homepage-edit-toggle"
+					class="btn btn-light"
+					type="button">
+				Edit Mode: OFF
+			</button>
+
+			<button id="homepage-save"
+					class="btn"
+					type="button"
+					hidden>
+				Save Changes
+			</button>
+
+			<span id="homepage-status"></span>
+		</div>
 		<h1 class="sr-only">Golden Sustainable Work Lab</h1>
 
 		<!-- slideshow -->
@@ -193,5 +211,8 @@
 			start();
 		})();
 	</script>
+	<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
+	<script src="js/appwrite-db.js"></script>
+	<script src="js/homepage.js"></script>
 </body>
 </html>

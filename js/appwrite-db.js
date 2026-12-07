@@ -5,6 +5,12 @@
 	var PROJECT_ID = '6ade3982003e043d07b2';
 	var DB_ID = 'swl';
 	var TABLE_ID = 'publications';
+	var EVENTS_TABLE_ID = '6b10e348002873acfbbd';
+	var MEDIA_TABLE_ID = '6b10ebb20016edbf85e8';
+	var SURVEYS_TABLE_ID = '6b10ef62003d5bbaebfc';
+	var CONTACT_TABLE_ID = '6b10f2a4001ba6593792';
+	var HOMEPAGE_TABLE_ID = '6b10f58a00077ecf8256';
+	var REQUESTS_TABLE_ID = '6b11fd250026708287bc';
 	var ADMIN_TEAM = 'admins';
 
 	var client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
@@ -53,7 +59,8 @@
 	}
 
 	function showError(err) {
-		alert('Could not save to the database: ' + (err && err.message ? err.message : err));
+		alert('Could not save to the database: ' + err.message);
+    	throw err;
 	}
 
 	function list() {
@@ -134,18 +141,378 @@
 	}
 
 	function logout() {
-		return account.deleteSession({ sessionId: 'current' }).catch(function () {});
+		return account.deleteSession({ sessionId: 'current' });
 	}
 
+	async function setupAdminButton() {
+		var nav = document.querySelector('.nav-links');
+		if (!nav) return;
+
+		var btn = document.createElement('button');
+		btn.id = 'admin-auth-button';
+		btn.className = 'btn btn-light';
+		btn.type = 'button';
+
+		var loggedIn = await isAdmin();
+
+		btn.textContent = loggedIn
+			? 'Admin Logout'
+			: 'Admin Login';
+
+		btn.addEventListener('click', async function () {
+			try {
+				if (await isAdmin()) {
+					await logout();
+					location.reload();
+				} else {
+					if (await requireAdmin()) {
+						location.reload();
+					}
+				}
+			} catch (err) {
+				alert(err.message);
+			}
+		});
+
+		nav.appendChild(btn);
+	}
+
+	setupAdminButton();
+
 	var allowedOnce = false;
+
 	document.addEventListener('click', function (ev) {
-		var btn = ev.target.closest && ev.target.closest('#global-edit-toggle');
-		if (!btn || allowedOnce || btn.textContent.indexOf('OFF') === -1) { allowedOnce = false; return; }
+		var btn = ev.target.closest(
+			'#global-edit-toggle, ' +
+			'#events-edit-toggle, ' +
+			'#media-edit-toggle, ' +
+			'#contact-edit-toggle, ' +
+			'#toggle-edit, ' +
+			'#homepage-edit-toggle'
+		);
+
+		if (!btn || allowedOnce ||
+			btn.textContent.indexOf('OFF') === -1) {
+			allowedOnce = false;
+			return;
+		}
+
+		ev.preventDefault();
 		ev.stopImmediatePropagation();
+
 		requireAdmin().then(function (ok) {
-			if (ok) { allowedOnce = true; btn.click(); }
+			if (ok) {
+				allowedOnce = true;
+				btn.click();
+
+				var adminBtn = document.getElementById('admin-auth-button');
+				if (adminBtn) {
+					adminBtn.textContent = 'Admin Logout';
+				}
+			}
 		});
 	}, true);
 
-	window.SWL_DB = { list: list, create: create, update: update, remove: remove, requireAdmin: requireAdmin, logout: logout };
+	function listEvents() {
+		var all = [];
+
+		function page(cursor) {
+			var queries = [Query.limit(100)];
+
+			if (cursor) {
+				queries.push(Query.cursorAfter(cursor));
+			}
+
+			return db.listRows({
+				databaseId: DB_ID,
+				tableId: EVENTS_TABLE_ID,
+				queries: queries
+			}).then(function (res) {
+				all = all.concat(res.rows);
+
+				if (res.rows.length === 100) {
+					return page(res.rows[99].$id);
+				}
+
+				return all;
+			});
+		}
+
+		return page(null);
+	}
+
+	function createEvent() {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: EVENTS_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				title: 'New Event',
+				kind: 'Event',
+				sample: false
+			}
+		});
+	}
+
+	function updateEvent(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: EVENTS_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deleteEvent(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: EVENTS_TABLE_ID,
+			rowId: id
+		});
+	}
+
+	function listMedia() {
+		var all = [];
+
+		function page(cursor) {
+			var queries = [Query.limit(100)];
+
+			if (cursor) {
+				queries.push(Query.cursorAfter(cursor));
+			}
+
+			return db.listRows({
+				databaseId: DB_ID,
+				tableId: MEDIA_TABLE_ID,
+				queries: queries
+			}).then(function (res) {
+				all = all.concat(res.rows);
+
+				if (res.rows.length === 100) {
+					return page(res.rows[99].$id);
+				}
+
+				return all;
+			});
+		}
+
+		return page(null);
+	}
+
+	function createMedia(type) {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: MEDIA_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				title: type === 'article'
+					? 'New Article'
+					: 'New Video',
+				type: type,
+				order: 0
+			}
+		});
+	}
+
+	function updateMedia(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: MEDIA_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deleteMedia(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: MEDIA_TABLE_ID,
+			rowId: id
+		});
+	}
+
+	function listSurveys() {
+		var all = [];
+
+		function page(cursor) {
+			var queries = [Query.limit(100)];
+
+			if (cursor) {
+				queries.push(Query.cursorAfter(cursor));
+			}
+
+			return db.listRows({
+				databaseId: DB_ID,
+				tableId: SURVEYS_TABLE_ID,
+				queries: queries
+			}).then(function (res) {
+				all = all.concat(res.rows);
+
+				if (res.rows.length === 100) {
+					return page(res.rows[99].$id);
+				}
+
+				return all;
+			});
+		}
+
+		return page(null);
+	}
+
+	function createSurvey(section) {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				title: 'New Survey',
+				section: section,
+				order: 0
+			}
+		});
+	}
+
+	function updateSurvey(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deleteSurvey(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: SURVEYS_TABLE_ID,
+			rowId: id
+		});
+	}
+
+	function listContact() {
+		return db.listRows({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			queries: [Query.limit(100)]
+		}).then(function (res) {
+			return res.rows;
+		});
+	}
+
+	function createPerson() {
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: {
+				type: 'person',
+				name: 'New Person',
+				position: 'Position',
+				order: 0
+			}
+		});
+	}
+
+	function updateContact(id, data) {
+		return db.updateRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: id,
+			data: data
+		});
+	}
+
+	function deletePerson(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: CONTACT_TABLE_ID,
+			rowId: id
+		});
+	}
+
+	function listHomepage() {
+		return db.listRows({
+			databaseId: DB_ID,
+			tableId: HOMEPAGE_TABLE_ID,
+			queries: [Query.limit(100)]
+		}).then(function (res) {
+			return res.rows;
+		});
+	}
+
+	async function saveHomepage(key, value, id) {
+		var data = {
+			key: key,
+			value: value
+		};
+
+		if (id) {
+			return db.updateRow({
+				databaseId: DB_ID,
+				tableId: HOMEPAGE_TABLE_ID,
+				rowId: id,
+				data: data
+			});
+		}
+
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: HOMEPAGE_TABLE_ID,
+			rowId: key,
+			data: data
+		});
+	}
+
+	// Saves a Contact page request. Anyone can create a row in this table,
+	// but only the admins team can read them
+	function createRequest(data) {
+		function clip(value, max) { return String(value || '').trim().slice(0, max); }
+		var row = {
+			name: clip(data.name, 200),
+			email: clip(data.email, 254),
+			org: clip(data.org, 200),
+			role: clip(data.role, 50),
+			message: clip(data.message, 10000)
+		};
+		return db.createRow({
+			databaseId: DB_ID,
+			tableId: REQUESTS_TABLE_ID,
+			rowId: Appwrite.ID.unique(),
+			data: row
+		});
+	}
+
+	window.SWL_DB = {
+		list: list,
+		create: create,
+		update: update,
+		remove: remove,
+		requireAdmin: requireAdmin,
+		logout: logout,
+
+		listEvents: listEvents,
+		createEvent: createEvent,
+		updateEvent: updateEvent,
+		deleteEvent: deleteEvent,
+
+		listMedia: listMedia,
+		createMedia: createMedia,
+		updateMedia: updateMedia,
+		deleteMedia: deleteMedia,
+
+		listSurveys: listSurveys,
+		createSurvey: createSurvey,
+		updateSurvey: updateSurvey,
+		deleteSurvey: deleteSurvey,
+
+		listContact: listContact,
+		createPerson: createPerson,
+		updateContact: updateContact,
+		deletePerson: deletePerson,
+
+		listHomepage: listHomepage,
+		saveHomepage: saveHomepage,
+
+		createRequest: createRequest
+	};
 })();

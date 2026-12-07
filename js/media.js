@@ -11,8 +11,6 @@
  * - Saving changes to Google Sheets
  */
 
-var MEDIA_API_URL =
-    "https://script.google.com/macros/s/AKfycby6vSWPWTubpRtfYicgx1xst5SDqqHh5z-EQfUP3rEeJxemsARszk7t0IAivt_aYCsj3Q/exec?sheet=Media";
 
 var mediaArticles = [];
 var mediaVideos = [];
@@ -36,12 +34,21 @@ function injectMediaControls() {
 
     if (!pageHead) return;
 
+    var toolbar = document.createElement("div");
+    toolbar.className = "result-line";
+
+    var mediaCount = document.createElement("span");
+    mediaCount.id = "media-count";
+    mediaCount.textContent = "0 results";
+
+    toolbar.appendChild(mediaCount);
+    pageHead.insertAdjacentElement("afterend", toolbar);
+
     var editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "btn btn-light";
     editButton.id = "media-edit-toggle";
     editButton.textContent = "Edit Mode: OFF";
-    editButton.style.marginTop = "10px";
 
     editButton.addEventListener("click", function () {
         mediaEditMode = !mediaEditMode;
@@ -61,20 +68,18 @@ function injectMediaControls() {
         renderMedia();
     });
 
-    pageHead.appendChild(editButton);
+    toolbar.appendChild(editButton);
 
     var saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.className = "btn";
     saveButton.id = "media-save-button";
     saveButton.textContent = "Save Changes";
-    saveButton.style.marginLeft = "10px";
-    saveButton.style.marginTop = "10px";
     saveButton.hidden = true;
 
     saveButton.addEventListener("click", saveMediaChanges);
 
-    pageHead.appendChild(saveButton);
+    toolbar.appendChild(saveButton);
 
     var articlesSection = document.querySelector(
         '[aria-labelledby="articles-h"]'
@@ -125,17 +130,20 @@ function injectMediaControls() {
  */
 async function loadMedia() {
     try {
-        var response = await fetch(MEDIA_API_URL);
+        var data = await SWL_DB.listMedia();
 
-        if (!response.ok) {
-            throw new Error("Unable to load Media entries.");
-        }
-
-        var data = await response.json();
-
-        if (!Array.isArray(data)) {
-            throw new Error(data.error || "Invalid Media data.");
-        }
+        data = data.map(function (entry) {
+            return {
+                id: entry.$id,
+                title: entry.title || "",
+                type: entry.type || "",
+                source: entry.source || "",
+                url: entry.url || "",
+                image: entry.image || "",
+                video_url: entry.video_url || "",
+                order: entry.order || 0
+            };
+        });
 
         mediaArticles = data
             .filter(function (entry) {
@@ -153,9 +161,7 @@ async function loadMedia() {
 
     } catch (error) {
         console.error("Media loading error:", error);
-        showMediaMessage(
-            "Could not load Media entries. Check the spreadsheet connection."
-        );
+        showMediaMessage("Could not load Media entries.");
     }
 }
 
@@ -174,6 +180,13 @@ function sortMediaEntries(a, b) {
 function renderMedia() {
     renderArticles();
     renderVideos();
+
+    var mediaCount = document.getElementById("media-count");
+
+    if (mediaCount) {
+        mediaCount.textContent =
+            (mediaArticles.length + mediaVideos.length) + " results";
+    }
 
     var saveButton = document.getElementById("media-save-button");
     var addArticleButton = document.getElementById("add-article-button");
@@ -474,25 +487,22 @@ function addDeleteButton(item, id) {
  * Send a request to the Google Sheets backend.
  */
 async function sendMediaRequest(payload) {
-    var response = await fetch(MEDIA_API_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-        throw new Error("The server could not complete the request.");
+    if (payload.action === "create") {
+        return SWL_DB.createMedia(payload.type);
     }
 
-    var result = await response.json();
-
-    if (!result.success) {
-        throw new Error(result.error || "The request failed.");
+    if (payload.action === "update") {
+        return SWL_DB.updateMedia(
+            payload.id,
+            payload.updated_data
+        );
     }
 
-    return result;
+    if (payload.action === "delete") {
+        return SWL_DB.deleteMedia(payload.id);
+    }
+
+    throw new Error("Invalid action.");
 }
 
 

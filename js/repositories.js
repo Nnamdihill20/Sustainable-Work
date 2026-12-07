@@ -133,10 +133,15 @@
 		if (addCardBtn) addCardBtn.textContent = "Creating New Blank Entry...";
 
 		SWL_DB.create()
-		.then(function() {
-			setTimeout(function() {
+		.then(function () {
+			setTimeout(function () {
 				fetchRepositoryData();
 			}, 1500);
+		})
+		.catch(function () {
+			if (addCardBtn) {
+				addCardBtn.textContent = "Creation Failed - Try Again";
+			}
 		});
 	}
 
@@ -420,6 +425,10 @@
 				btn.disabled = false;
 				fetchRepositoryData();
 			}, 1200);
+		})
+		.catch(function () {
+			btn.textContent = "Save Failed";
+			btn.disabled = false;
 		});
 	}
 
@@ -434,6 +443,10 @@
 			setTimeout(function () {
 				fetchRepositoryData();
 			}, 1200);
+		})
+		.catch(function () {
+			btn.textContent = "Delete Failed";
+			btn.disabled = false;
 		});
 	}
 
