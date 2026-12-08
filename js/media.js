@@ -49,6 +49,7 @@ function injectMediaControls() {
     editButton.className = "btn btn-light";
     editButton.id = "media-edit-toggle";
     editButton.textContent = "Edit Mode: OFF";
+    SWL_DB.showAdminControl(editButton);
 
     editButton.addEventListener("click", function () {
         mediaEditMode = !mediaEditMode;

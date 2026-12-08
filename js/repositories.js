@@ -111,6 +111,7 @@
 		toggleBtn.id = 'global-edit-toggle';
 		toggleBtn.type = 'button';
 		toggleBtn.style.marginLeft = '15px';
+		SWL_DB.showAdminControl(toggleBtn);
 
 		toggleBtn.addEventListener('click', function () {
 			isEditModeActive = !isEditModeActive;

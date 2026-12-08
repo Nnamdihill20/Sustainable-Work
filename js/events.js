@@ -120,6 +120,7 @@
         var editButton = el("button", "btn btn-light", "Edit Mode: OFF");
         editButton.type = "button";
         editButton.id = "events-edit-toggle";
+        SWL_DB.showAdminControl(editButton);
 
         editButton.addEventListener("click", function () {
             editMode = !editMode;

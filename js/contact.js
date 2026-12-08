@@ -43,6 +43,7 @@ function injectEditControls() {
     editButton.id = "contact-edit-toggle";
     editButton.className = "btn btn-light";
     editButton.textContent = "Edit Mode: OFF";
+    SWL_DB.showAdminControl(editButton);
 
     editButton.addEventListener("click", function () {
         if (!contactDataReady) {

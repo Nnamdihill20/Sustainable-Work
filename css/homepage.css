@@ -6,14 +6,14 @@
    is a one-place edit. */
 :root{
 	--cream: #FEFAE0;
-	--forest: #283618;
-	--olive: #606C38;
+	--forest: #18151D;
+	--olive: #69263D;
 	--tan: #DDA15E;
 	--rust: #BC6C25;
 	--rust-deep: #8F4F14;   /* darker rust for text links on cream (passes contrast) */
 	--paper: #FFFDF2;       /* card background, a touch lighter than the page */
 	--line: #E6DBA8;
-	--muted: #4C5632;
+	--muted: #59464B;
 	--wrap: 1100px;
 }
 
@@ -27,6 +27,8 @@
 *,
 *::before,
 *::after{ box-sizing: border-box; }
+
+[hidden]{ display: none !important; }
 
 body{
 	background-color: #FEFAE0;
@@ -137,8 +139,23 @@ ol li::marker{
 }
 
 .nav_horizontal a:hover{
-	background-color: #606C38 ;
+	background-color: var(--olive);
 	color: var(--cream) ;
+}
+
+.nav_horizontal #admin-auth-button{
+	background: transparent;
+	color: #DDA15E;
+	border: 0;
+	padding: 10px 16px;
+	border-radius: 6px;
+	font-size: 0.98rem;
+	font-weight: 600;
+}
+.nav_horizontal #admin-auth-button:hover{
+	background-color: var(--olive);
+	color: var(--cream);
+	border-color: transparent;
 }
 
 .nav_horizontal a[aria-current="page"]{
@@ -214,7 +231,7 @@ ol li::marker{
 }
 
 .slide:nth-child(3){
-	background-color: #606C38;
+	background-color: var(--olive);
 }
 
 .slide:nth-child(4){
@@ -299,7 +316,7 @@ ol li::marker{
 	font-size: 1.7rem;
 	line-height: 1;
 	cursor: pointer;
-	box-shadow: 0 2px 8px rgba(40, 54, 24, 0.35);
+	box-shadow: 0 2px 8px rgba(24, 21, 29, 0.35);
 }
 .slide-btn:hover{ background: var(--tan); }
 .slide-prev{ left: 14px; }
@@ -314,7 +331,7 @@ ol li::marker{
 	gap: 10px;
 	padding: 7px 12px;
 	border-radius: 999px;
-	background: rgba(40, 54, 24, 0.75);
+	background: rgba(24, 21, 29, 0.75);
 }
 
 .slide-dots button{

@@ -87,6 +87,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    SWL_DB.showAdminControl(toggleButton);
+
     function applySurveyButtonStyle(button, leftMargin) {
         if (!button) return;
         button.className = "btn btn-light";

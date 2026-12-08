@@ -99,6 +99,15 @@
 			.catch(function () { return false; });
 	}
 
+	var adminStatus = isAdmin();
+
+	function showAdminControl(control) {
+		control.hidden = true;
+		return adminStatus.then(function (loggedIn) {
+			control.hidden = !loggedIn;
+		});
+	}
+
 	function loginDialog() {
 		return new Promise(function (resolve) {
 			var dlg = document.createElement('dialog');
@@ -153,7 +162,7 @@
 		btn.className = 'btn btn-light';
 		btn.type = 'button';
 
-		var loggedIn = await isAdmin();
+		var loggedIn = await adminStatus;
 
 		btn.textContent = loggedIn
 			? 'Admin Logout'
@@ -489,6 +498,7 @@
 		remove: remove,
 		requireAdmin: requireAdmin,
 		logout: logout,
+		showAdminControl: showAdminControl,
 
 		listEvents: listEvents,
 		createEvent: createEvent,

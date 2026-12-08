@@ -9,6 +9,8 @@
     var save = document.getElementById("homepage-save");
     var status = document.getElementById("homepage-status");
 
+    SWL_DB.showAdminControl(toggle);
+
     // Register editable content
     function addField(key, element, attribute) {
         if (!element) return;
@@ -244,6 +246,7 @@
         }
     });
 
+    renderEditMode();
     toggle.disabled = true;
     loadHomepage();
 
