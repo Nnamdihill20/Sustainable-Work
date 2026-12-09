@@ -8,6 +8,9 @@
     var toggle = document.getElementById("homepage-edit-toggle");
     var save = document.getElementById("homepage-save");
     var status = document.getElementById("homepage-status");
+    var toolbar = document.getElementById("homepage-toolbar");
+    var slideshow = document.getElementById("slideshow1");
+    var wrapper = slideshow.querySelector(".slides-wrapper");
 
     SWL_DB.showAdminControl(toggle);
 
@@ -49,16 +52,80 @@
     // Register the four slideshow entries
     document.querySelectorAll(".slide")
         .forEach(function (slide, i) {
-
-            addField("slide_" + i + "_text",
-                slide.querySelector(".slide-text"));
-
-            addField("slide_" + i + "_image",
-                slide.querySelector(".slide-img"), "src");
-
-            addField("slide_" + i + "_url",
-                slide.querySelector(".slide-link"), "href");
+            addField("slide_" + i + "_text", slide.querySelector(".slide-text"));
+            addField("slide_" + i + "_image", slide.querySelector(".slide-img"), "src");
+            addField("slide_" + i + "_url", slide.querySelector(".slide-link"), "href");
         });
+
+    function refreshSlideKeys() {
+        fields = fields.filter(function (field) {
+            return !/^slide_\d+_(text|image|url)$/.test(field.key);
+        });
+
+        var slides = wrapper.querySelectorAll(".slide");
+        Array.prototype.forEach.call(slides, function (slide, i) {
+            slide.setAttribute("aria-label", (i + 1) + " of " + slides.length);
+
+            var link = slide.querySelector(".slide-link");
+            if (!link) {
+                link = document.createElement("a");
+                link.className = "slide-link";
+                slide.insertBefore(link, slide.firstChild);
+            }
+
+            var text = slide.querySelector(".slide-text");
+            if (!text) {
+                text = document.createElement("span");
+                text.className = "slide-text";
+                link.appendChild(text);
+            }
+
+            var image = slide.querySelector(".slide-img");
+            if (!image) {
+                image = document.createElement("img");
+                image.className = "slide-img";
+                image.alt = "";
+                link.insertBefore(image, text);
+            }
+
+            addField("slide_" + i + "_text", text);
+            addField("slide_" + i + "_image", image, "src");
+            addField("slide_" + i + "_url", link, "href");
+        });
+
+        syncSlideLayout();
+    }
+
+    function syncSlideLayout() {
+        var slides = wrapper.querySelectorAll(".slide");
+        var count = slides.length;
+        wrapper.style.width = count ? (count * 100) + "%" : "100%";
+        Array.prototype.forEach.call(slides, function (slide) {
+            slide.style.flex = "0 0 " + (count ? (100 / count) : 100) + "%";
+        });
+    }
+
+    function addSlide() {
+        var slide = document.createElement("div");
+        slide.className = "slide";
+        slide.innerHTML = '<div class="slide-body"><a class="slide-link"><img class="slide-img" alt=""><span class="slide-text"></span></a></div>';
+        wrapper.appendChild(slide);
+        refreshSlideKeys();
+        renderEditMode();
+    }
+
+    var addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.id = "homepage-add-slide";
+    addButton.className = "btn btn-light";
+    addButton.textContent = "Add Slide";
+    addButton.hidden = true;
+    addButton.addEventListener("click", addSlide);
+
+    var slideshowActions = document.createElement("div");
+    slideshowActions.className = "slideshow-actions";
+    slideshowActions.appendChild(addButton);
+    slideshow.insertAdjacentElement("afterend", slideshowActions);
 
     // Read a field's current value
     function getValue(field) {
@@ -71,6 +138,7 @@
 
     // Allow only HTTP/HTTPS or relative URLs
     function validURL(value) {
+        if (!value) return true;
         try {
             var url = new URL(value, document.baseURI);
 
@@ -83,8 +151,11 @@
 
     // Apply a saved value to the homepage
     function setValue(field, value) {
+        value = value || "";
         if (field.attribute) {
-            if (value && validURL(value)) {
+            if (!value) {
+                field.element.removeAttribute(field.attribute);
+            } else if (validURL(value)) {
                 field.element.setAttribute(field.attribute, value);
             }
         } else {
@@ -101,14 +172,26 @@
 
             rows.forEach(function (row) {
                 records[row.key] = row;
+            });
 
-                var field = fields.find(function (f) {
-                    return f.key === row.key;
-                });
-
-                if (field) {
-                    setValue(field, row.value || "");
+            var savedCountRow = records.slide_count;
+            var savedCount = savedCountRow ? parseInt(savedCountRow.value, 10) : NaN;
+            if (savedCountRow && Number.isFinite(savedCount)) {
+                var slides = Array.prototype.slice.call(wrapper.querySelectorAll(".slide"));
+                while (slides.length > savedCount) slides.pop().remove();
+                while (slides.length < savedCount) {
+                    var slide = document.createElement("div");
+                    slide.className = "slide";
+                    slide.innerHTML = '<div class="slide-body"><a class="slide-link"><img class="slide-img" alt=""><span class="slide-text"></span></a></div>';
+                    wrapper.appendChild(slide);
+                    slides.push(slide);
                 }
+            }
+
+            refreshSlideKeys();
+            fields.forEach(function (field) {
+                var row = records[field.key];
+                if (row) setValue(field, row.value || "");
             });
 
             loaded = true;
@@ -134,44 +217,99 @@
         toggle.style.color = editMode ? "#000" : "";
 
         save.hidden = !editMode;
+        addButton.hidden = !editMode;
 
-        fields.forEach(function (field) {
+        if (!editMode) {
+            fields.forEach(function (field) {
+                if (field.input) {
+                    field.input.remove();
+                    field.input = null;
+                }
+                if (!field.attribute) {
+                    field.element.contentEditable = "false";
+                    field.element.style.outline = "";
+                }
+            });
+            wrapper.querySelectorAll(".slide-edit-controls").forEach(function (panel) {
+                panel.remove();
+            });
+        }
 
-            if (!field.attribute) {
-                field.element.contentEditable =
-                    editMode ? "true" : "false";
+        if (editMode) {
+            var slides = wrapper.querySelectorAll(".slide");
+            Array.prototype.forEach.call(slides, function (slide, index) {
+                var panel = slide.querySelector(".slide-edit-controls");
+                if (!panel) {
+                    panel = document.createElement("div");
+                    panel.className = "slide-edit-controls";
+                    slide.appendChild(panel);
+                }
 
-                field.element.style.outline =
-                    editMode ? "1px dashed #b89b55" : "";
+                panel.innerHTML = "";
+                slide.classList.add("editing");
 
-                return;
-            }
+                var slideFields = fields.filter(function (field) {
+                    var slideKeyPattern = new RegExp("^slide_" + index + "_(text|image|url)$");
+                    return slideKeyPattern.test(field.key);
+                });
 
-            // Add input fields for images and links
-            if (editMode && !field.input) {
+                slideFields.forEach(function (field) {
+                    var input = document.createElement("input");
+                    input.type = "text";
+                    input.value = getValue(field);
+                    input.placeholder = field.key.endsWith("_text")
+                        ? "Slide text (blank allowed)"
+                        : field.attribute === "src"
+                            ? "Image URL (blank allowed)"
+                            : "Link URL (blank allowed)";
+                    field.input = input;
+                    panel.appendChild(input);
+                });
 
-                var input = document.createElement("input");
+                var deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "btn homepage-delete-slide";
+                deleteButton.textContent = "Delete Slide";
+                deleteButton.addEventListener("click", async function () {
+                    deleteButton.disabled = true;
+                    try {
+                        var keys = [
+                            "slide_" + index + "_text",
+                            "slide_" + index + "_image",
+                            "slide_" + index + "_url"
+                        ];
+                        for (var key of keys) {
+                            var record = records[key];
+                            if (record) {
+                                await SWL_DB.deleteHomepage(record.$id);
+                                delete records[key];
+                            }
+                        }
+                        slide.remove();
+                        refreshSlideKeys();
 
-                input.type = "text";
-                input.value = getValue(field);
-                input.placeholder = field.attribute === "src"
-                    ? "Image URL"
-                    : "External URL";
+                        var slideCount = wrapper.querySelectorAll(".slide").length;
+                        records.slide_count = await SWL_DB.saveHomepage(
+                            "slide_count",
+                            String(slideCount),
+                            records.slide_count ? records.slide_count.$id : null
+                        );
+                        renderEditMode();
+                        status.textContent = "Slide deleted.";
+                    } catch (error) {
+                        console.error(error);
+                        status.textContent = "Could not delete slide: " + error.message;
+                    }
+                });
+                panel.appendChild(deleteButton);
+            });
+        } else {
+            wrapper.querySelectorAll(".slide").forEach(function (slide) {
+                slide.classList.remove("editing");
+            });
+        }
 
-                input.style.width = "100%";
-                input.style.marginTop = "5px";
-
-                field.element.insertAdjacentElement(
-                    "afterend", input
-                );
-
-                field.input = input;
-
-            } else if (!editMode && field.input) {
-                field.input.remove();
-                field.input = null;
-            }
-        });
+        syncSlideLayout();
     }
 
     // Prevent slideshow links opening during editing
@@ -231,6 +369,26 @@
 
                 records[field.key] = row;
                 setValue(field, value);
+            }
+
+            var slideCount = wrapper.querySelectorAll(".slide").length;
+            var countExisting = records.slide_count;
+            records.slide_count = await SWL_DB.saveHomepage(
+                "slide_count",
+                String(slideCount),
+                countExisting ? countExisting.$id : null
+            );
+
+            var activeSlideKeys = fields
+                .filter(function (field) { return /^slide_\d+_(text|image|url)$/.test(field.key); })
+                .map(function (field) { return field.key; });
+
+            for (var key of Object.keys(records)) {
+                if (/^slide_\d+_(text|image|url)$/.test(key) &&
+                    activeSlideKeys.indexOf(key) === -1) {
+                    await SWL_DB.deleteHomepage(records[key].$id);
+                    delete records[key];
+                }
             }
 
             status.textContent = "Changes saved.";

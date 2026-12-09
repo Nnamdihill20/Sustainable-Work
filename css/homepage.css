@@ -257,6 +257,48 @@ ol li::marker{
 	position: relative;
 }
 
+.slide-img:not([src]),
+.slide-text:empty,
+.slide-link:not([href]) > .slide-text:empty{
+	display: none;
+}
+
+.slideshow-actions{
+	width: min(var(--wrap), 92%);
+	margin: 12px auto 0;
+	text-align: center;
+}
+
+.slide.editing{
+	padding: 20px clamp(30px, 8vw, 100px);
+}
+
+.slide.editing .slide-link{
+	display: none;
+}
+
+.slide-edit-controls{
+	width: min(420px, 100%);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.slide-edit-controls input{
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 1px solid var(--forest);
+	border-radius: 4px;
+	background: #fff;
+	font: inherit;
+}
+
+.slide-edit-controls .homepage-delete-slide{
+	align-self: center;
+	margin-top: 4px;
+}
+
 .slide-text{
 	font-family: Georgia, serif;
 	font-size: 1.3rem;

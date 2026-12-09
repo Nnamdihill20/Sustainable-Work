@@ -166,50 +166,87 @@
 	</footer>
 
 	<script>
-		// Slideshow controls: < > arrows, dots, autoplay that pauses on hover/focus and is off for reduced motion.
+		// Slideshow controls update whenever edit mode adds or deletes a slide.
 		(function () {
 			var root = document.getElementById('slideshow1');
 			var wrap = root.querySelector('.slides-wrapper');
-			var slides = Array.prototype.slice.call(wrap.children);
 			var dotsBox = root.querySelector('.slide-dots');
-			var n = slides.length, i = 0, timer = null;
+			var prev = root.querySelector('.slide-prev');
+			var next = root.querySelector('.slide-next');
+			var slides = [];
+			var dots = [];
+			var i = 0;
+			var timer = null;
 			var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-			var dots = slides.map(function (_, k) {
-				var b = document.createElement('button');
-				b.type = 'button';
-				b.setAttribute('aria-label', 'Go to slide ' + (k + 1));
-				b.addEventListener('click', function () { go(k, true); });
-				dotsBox.appendChild(b);
-				return b;
-			});
-
-			function go(k, byUser) {
-				i = (k + n) % n;
-				wrap.style.setProperty('--i', i);
-				slides.forEach(function (s, idx) {
-					if (idx === i) { s.removeAttribute('inert'); } else { s.setAttribute('inert', ''); }
-				});
-				dots.forEach(function (d, idx) {
-					if (idx === i) { d.setAttribute('aria-current', 'true'); } else { d.removeAttribute('aria-current'); }
-				});
-				if (byUser) { start(); }
-			}
-			function start() {
-				stop();
-				if (!reduce) { timer = setInterval(function () { go(i + 1); }, 7000); }
-			}
 			function stop() { clearInterval(timer); }
 
-			root.querySelector('.slide-prev').addEventListener('click', function () { go(i - 1, true); });
-			root.querySelector('.slide-next').addEventListener('click', function () { go(i + 1, true); });
+			function start() {
+				stop();
+				if (!reduce && slides.length > 1) {
+					timer = setInterval(function () { go(i + 1); }, 7000);
+				}
+			}
+
+			function go(k, byUser) {
+				var count = slides.length;
+				if (!count) {
+					wrap.style.transform = 'translateX(0)';
+					return;
+				}
+				i = (k + count) % count;
+				wrap.style.transform = 'translateX(-' + (i * (100 / count)) + '%)';
+				slides.forEach(function (slide, index) {
+					if (index === i) slide.removeAttribute('inert');
+					else slide.setAttribute('inert', '');
+				});
+				dots.forEach(function (dot, index) {
+					if (index === i) dot.setAttribute('aria-current', 'true');
+					else dot.removeAttribute('aria-current');
+				});
+				if (byUser) start();
+			}
+
+			function refresh() {
+				stop();
+				slides = Array.prototype.slice.call(wrap.querySelectorAll('.slide'));
+				var count = slides.length;
+				wrap.style.width = count ? (count * 100) + '%' : '100%';
+				slides.forEach(function (slide) {
+					slide.style.flex = '0 0 ' + (count ? (100 / count) : 100) + '%';
+				});
+
+				dotsBox.textContent = '';
+				dots = slides.map(function (_, index) {
+					var dot = document.createElement('button');
+					dot.type = 'button';
+					dot.setAttribute('aria-label', 'Go to slide ' + (index + 1));
+					dot.addEventListener('click', function () { go(index, true); });
+					dotsBox.appendChild(dot);
+					return dot;
+				});
+
+				prev.hidden = count < 2;
+				next.hidden = count < 2;
+				dotsBox.hidden = count < 2;
+				go(Math.min(i, count - 1));
+				start();
+			}
+
+			prev.addEventListener('click', function () { go(i - 1, true); });
+			next.addEventListener('click', function () { go(i + 1, true); });
 			root.addEventListener('mouseenter', stop);
 			root.addEventListener('mouseleave', start);
 			root.addEventListener('focusin', stop);
 			root.addEventListener('focusout', start);
+			wrap.addEventListener('slideschanged', refresh);
 
-			go(0);
-			start();
+			var observer = new MutationObserver(function (mutations) {
+				if (mutations.some(function (mutation) { return mutation.type === 'childList'; })) refresh();
+			});
+			observer.observe(wrap, { childList: true });
+
+			refresh();
 		})();
 	</script>
 	<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>

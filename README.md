@@ -32,10 +32,29 @@ A website for Penn State Abington's Sustainable Work Lab.
 - Administrator-only editing permissions
 - Publication search and filtering
 
+
 ## Getting Started
+
 1. Clone the repository.
-2. Open the project folder in VS Code.
-3. Open `homepage.html` using Live Server.
+
+### Using Python
+
+1. Open a terminal in the project folder.
+2. Run:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+3. Open [http://localhost:8000/homepage.html]in your browser.
+4. Press `Ctrl+C` in the terminal to stop the server.
+
+### Using VS Code Live Server
+
+1. Open the project folder in VS Code.
+2. Install the Live Server extension if needed.
+3. Right-click `homepage.html` and select **Open with Live Server**.
+4. Open the local address shown in VS Code, such as `http://127.0.0.1:5500/homepage.html`.
 
 ## Administrator Access
 1. Click **Admin Login**.
@@ -43,3 +62,23 @@ A website for Penn State Abington's Sustainable Work Lab.
 3. Enable **Edit Mode** on the desired page.
 4. Modify and save content.
 5. Click **Admin Logout** when finished.
+
+## Indepth Editing Guide
+
+### Homepage
+Toggle Edit Mode on.
+
+Edit mode allows for the editing of the slides. 
+* Allows for image editing by putting the desired image in the assets folder and putting its assets/ImageName in the text box
+* Also allows for the editing of links and text
+
+Rest of the page's text boxes can be edited.
+
+Press Save Changes button when done.
+
+### Repositiories
+
+
+### Homepage
+
+### Homepage

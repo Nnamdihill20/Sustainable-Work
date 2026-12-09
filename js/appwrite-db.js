@@ -472,6 +472,14 @@
 		});
 	}
 
+	function deleteHomepage(id) {
+		return db.deleteRow({
+			databaseId: DB_ID,
+			tableId: HOMEPAGE_TABLE_ID,
+			rowId: id
+		});
+	}
+
 	// Saves a Contact page request. Anyone can create a row in this table,
 	// but only the admins team can read them
 	function createRequest(data) {
@@ -522,6 +530,7 @@
 
 		listHomepage: listHomepage,
 		saveHomepage: saveHomepage,
+		deleteHomepage: deleteHomepage,
 
 		createRequest: createRequest
 	};
