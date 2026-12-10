@@ -70,15 +70,38 @@ Toggle Edit Mode on.
 
 Edit mode allows for the editing of the slides. 
 * Allows for image editing by putting the desired image in the assets folder and putting its assets/ImageName in the text box
-* Also allows for the editing of links and text
+* Allows for the editing of links and text and slide color
+* Allows for leaving a slide blank
 
 Rest of the page's text boxes can be edited.
 
 Press Save Changes button when done.
 
 ### Repositiories
-
+Toggle Edit Mode:
+* Click Add entry to make a new paper/entry
+* Can edit text boxes of title, author, description and date.
+* dates should be in the format: month day, year (ex. March 1st, 2026)
+* Add tags using dropbox and + button next to it. Remove tags by pressing red x next to them
+* Can add and remove hidden keywords that make the entry searchable by those words
+* Read Online URL is for website links. Download PDF URL is for linking to pdfs. Can have either or both
+* Click save changes when done.
+* Can remove an entry by pressing Delete Entry button
 
 ### Homepage
+Toggle Edit Mode
+* Can add an event using Add Event button next to edit mode.
+* Click edit event to edit that event.
+* Can edit event title textbox, location, description, image path and url.
+* If image is left empty, will default to the date of the event.
+* Can select event type from dropdown list or put it in the title
+* Can edit date either with calendar button or manually entering
+* Same can be done with time
+* Click save changes when finished
+* Click Delete Event to remove an event
+* Events will move to Past Events once the time of the event has passed.
 
-### Homepage
+### Media
+Toggle Edit Mode
+* Can add features article will add article button
+* 

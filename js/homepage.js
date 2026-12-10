@@ -55,11 +55,12 @@
             addField("slide_" + i + "_text", slide.querySelector(".slide-text"));
             addField("slide_" + i + "_image", slide.querySelector(".slide-img"), "src");
             addField("slide_" + i + "_url", slide.querySelector(".slide-link"), "href");
+            addField("slide_" + i + "_color", slide, "color");
         });
 
     function refreshSlideKeys() {
         fields = fields.filter(function (field) {
-            return !/^slide_\d+_(text|image|url)$/.test(field.key);
+            return !/^slide_\d+_(text|image|url|color)$/.test(field.key);
         });
 
         var slides = wrapper.querySelectorAll(".slide");
@@ -91,6 +92,7 @@
             addField("slide_" + i + "_text", text);
             addField("slide_" + i + "_image", image, "src");
             addField("slide_" + i + "_url", link, "href");
+            addField("slide_" + i + "_color", slide, "color");
         });
 
         syncSlideLayout();
@@ -128,7 +130,28 @@
     slideshow.insertAdjacentElement("afterend", slideshowActions);
 
     // Read a field's current value
+    function cssColorToHex(value) {
+        if (!value) return "";
+        if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+        if (/^#[0-9a-f]{3}$/i.test(value)) {
+            return "#" + value[1] + value[1] + value[2] + value[2] + value[3] + value[3];
+        }
+
+        var canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        var context = canvas.getContext("2d");
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        var rgba = context.getImageData(0, 0, 1, 1).data;
+        return "#" + [rgba[0], rgba[1], rgba[2]]
+            .map(function (channel) { return channel.toString(16).padStart(2, "0"); })
+            .join("");
+    }
+
     function getValue(field) {
+        if (field.attribute === "color") {
+            return cssColorToHex(field.element.style.backgroundColor);
+        }
         if (field.attribute) {
             return field.element.getAttribute(field.attribute) || "";
         }
@@ -152,7 +175,10 @@
     // Apply a saved value to the homepage
     function setValue(field, value) {
         value = value || "";
-        if (field.attribute) {
+        if (field.attribute === "color") {
+            if (value) field.element.style.backgroundColor = value;
+            else field.element.style.removeProperty("background-color");
+        } else if (field.attribute) {
             if (!value) {
                 field.element.removeAttribute(field.attribute);
             } else if (validURL(value)) {
@@ -249,7 +275,7 @@
                 slide.classList.add("editing");
 
                 var slideFields = fields.filter(function (field) {
-                    var slideKeyPattern = new RegExp("^slide_" + index + "_(text|image|url)$");
+                    var slideKeyPattern = new RegExp("^slide_" + index + "_(text|image|url|color)$");
                     return slideKeyPattern.test(field.key);
                 });
 
@@ -259,9 +285,12 @@
                     input.value = getValue(field);
                     input.placeholder = field.key.endsWith("_text")
                         ? "Slide text (blank allowed)"
-                        : field.attribute === "src"
+                        : field.key.endsWith("_image")
                             ? "Image URL (blank allowed)"
-                            : "Link URL (blank allowed)";
+                            : field.key.endsWith("_url")
+                                ? "Link URL (blank allowed)"
+                                : "Slide color (name, hex, rgb)";
+                    input.type = "text";
                     field.input = input;
                     panel.appendChild(input);
                 });
@@ -276,7 +305,8 @@
                         var keys = [
                             "slide_" + index + "_text",
                             "slide_" + index + "_image",
-                            "slide_" + index + "_url"
+                            "slide_" + index + "_url",
+                            "slide_" + index + "_color"
                         ];
                         for (var key of keys) {
                             var record = records[key];
@@ -344,7 +374,7 @@
                     ? field.input.value.trim()
                     : getValue(field);
 
-                if (field.attribute && !validURL(value)) {
+                if (field.attribute && field.attribute !== "color" && !validURL(value)) {
                     throw new Error("Invalid URL: " + field.key);
                 }
             }
@@ -380,11 +410,11 @@
             );
 
             var activeSlideKeys = fields
-                .filter(function (field) { return /^slide_\d+_(text|image|url)$/.test(field.key); })
+                .filter(function (field) { return /^slide_\d+_(text|image|url|color)$/.test(field.key); })
                 .map(function (field) { return field.key; });
 
             for (var key of Object.keys(records)) {
-                if (/^slide_\d+_(text|image|url)$/.test(key) &&
+                if (/^slide_\d+_(text|image|url|color)$/.test(key) &&
                     activeSlideKeys.indexOf(key) === -1) {
                     await SWL_DB.deleteHomepage(records[key].$id);
                     delete records[key];

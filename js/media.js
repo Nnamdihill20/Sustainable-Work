@@ -450,8 +450,8 @@ function createEditor(labelText, value, className, inputType) {
 
     var input;
     if (inputType === "url") {
-        input = document.createElement("textarea");
-        input.rows = 2;
+        input = document.createElement("input");
+        input.type = "url";
     } else {
         input = document.createElement("input");
         input.type = "text";
@@ -459,6 +459,7 @@ function createEditor(labelText, value, className, inputType) {
 
     input.className = className;
     input.value = value || "";
+    input.setAttribute("autocomplete", "off");
 
     wrapper.appendChild(caption);
     wrapper.appendChild(input);
@@ -474,7 +475,7 @@ function addDeleteButton(item, id) {
     var deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "btn btn-light media-delete";
-    deleteButton.textContent = "Remove";
+    deleteButton.textContent = "Delete";
 
     deleteButton.addEventListener("click", function () {
         deleteMedia(id);
