@@ -88,7 +88,7 @@ Toggle Edit Mode:
 * Click save changes when done.
 * Can remove an entry by pressing Delete Entry button
 
-### Homepage
+### Get Connected
 Toggle Edit Mode
 * Can add an event using Add Event button next to edit mode.
 * Click edit event to edit that event.
@@ -103,5 +103,26 @@ Toggle Edit Mode
 
 ### Media
 Toggle Edit Mode
-* Can add features article will add article button
-* 
+* Can add features article with add article button
+* Can add title, description/source, an image url and a link
+* Similiarly for videos, currently only works with youtube videos.
+* Can delete articles and videos with delete button
+* Press save changes after you are done adding or deleting articles or videos
+
+### Contact Lab
+Toggle Edit Mode
+* Can edit your listed email, where your office is and your office hours.
+* Editable description and a place to provide a link to your CV/Resume
+* At the bottom you can add other people that are involved witht he lab.
+* Can add name, their position, and optionally an image.
+* People can be removed with remove button.
+
+### Surveys
+Toggle Edit Mode
+* Add Survey with button, will prompt whether this is a survey made by the lab or other. This can be changed later if need be
+* Each survey has an editable title, a place to put the url, and a description text box for the survey. 
+* Click save on the survey when you are done editing
+* Each survey can be deleted with the delete button.
+
+### Logging Out
+Once you are done with editing, you can sign out of admin mode by clicking admin log out at the top of the screen in the nav bar.
